@@ -1,0 +1,671 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>化石層 -KASEKISOU- v7（達成タイミング計算）</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@500;700;800&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  --rock-deep:#241b14; --rock-panel:#332619;
+  --bone:#e3d6bd; --bone-dim:#b8a98c;
+  --amber:#e8a33d; --gold:#f0c050;
+  --ink:#efe6d4; --ink-dim:#a99c84;
+  --miss:#c4523c; --scroll:#cda86a;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{background:var(--rock-deep);color:var(--ink);font-family:'Zen Kaku Gothic New',sans-serif;display:flex;justify-content:center;}
+.app{width:100%;max-width:430px;padding:8px 10px 14px;}
+
+header{display:flex;align-items:baseline;justify-content:space-between;border-bottom:1px solid #4a3a28;padding-bottom:4px;margin-bottom:6px;}
+h1{font-family:'Shippori Mincho',serif;font-weight:800;font-size:17px;letter-spacing:.16em;}
+h1 small{font-size:8px;letter-spacing:.3em;color:var(--ink-dim);display:inline;margin-left:6px;font-weight:500;}
+.proto{font-size:10px;color:var(--rock-deep);background:var(--amber);padding:2px 8px;border-radius:2px;font-weight:700;}
+
+.scorebar{background:var(--bone);color:#332619;border-radius:4px;padding:4px 12px;display:flex;align-items:center;justify-content:space-between;margin-bottom:6px;border-left:6px solid var(--amber);}
+.scorebar .label{font-size:9px;letter-spacing:.18em;color:#7d6a4e;display:block;}
+.scorebar .formula{font-family:'Shippori Mincho',serif;font-weight:700;font-size:14px;line-height:1.1;display:block;}
+.scorebar .formula b{font-size:26px;color:#7a4a12;}
+.scorebar .subnote{font-size:9px;color:#7d6a4e;letter-spacing:.05em;}
+@keyframes scorepop{0%{transform:scale(1)}28%{transform:scale(1.45);color:#1f7a2e;text-shadow:0 0 16px var(--amber)}100%{transform:scale(1)}}
+.scorebar .formula b.pop{animation:scorepop .6s;display:inline-block;transform-origin:left center;}
+.picks{text-align:right;}
+.picks .n{font-family:'Shippori Mincho',serif;font-size:22px;font-weight:800;}
+.picks.low .n{color:#b5402e;}
+@keyframes pickpulse{0%{transform:scale(1)}40%{transform:scale(1.35);color:#2e7d32}100%{transform:scale(1)}}
+.picks .n.bump{animation:pickpulse .5s;display:inline-block;}
+
+.quests{display:flex;flex-direction:column;gap:4px;margin-bottom:6px;}
+.quest{display:flex;justify-content:space-between;align-items:center;background:var(--rock-panel);border:1px solid #4a3a28;border-left:4px solid #4a3a28;border-radius:4px;padding:5px 10px;}
+.quest.on{border-color:var(--gold);background:#42321a;}
+.quest.locked{border-color:var(--gold);background:#4a3a1c;box-shadow:inset 0 0 0 1px rgba(240,192,80,.4);}
+.quest.locked .qp{color:var(--gold);font-weight:700;}
+.quest.fresh{animation:freshq .8s;}
+.drafthdr{font-family:'Shippori Mincho',serif;font-size:11px;letter-spacing:.18em;color:var(--gold);padding:2px 2px 1px;}
+.quest.draftable{cursor:pointer;border-left-color:var(--amber);background:#3a2c18;transition:transform .07s,border-color .12s;}
+.quest.draftable:hover{border-color:var(--gold);}
+.quest.draftable:active{transform:scale(.98);}
+.quest.draftable .qp{color:var(--amber);font-weight:700;}
+@keyframes freshq{0%{transform:translateX(14px);opacity:0}100%{transform:translateX(0);opacity:1}}
+.quest .qn{font-family:'Shippori Mincho',serif;font-weight:700;font-size:12px;}
+.quest .qd{font-size:10px;color:var(--ink-dim);}
+.quest.on .qd{color:var(--bone-dim);}
+.quest .qv{font-family:'Shippori Mincho',serif;font-weight:800;font-size:15px;color:var(--ink-dim);white-space:nowrap;margin-left:8px;}
+.quest.on .qv{color:var(--gold);}
+.quest .qp{font-size:10px;font-family:'Shippori Mincho',serif;color:var(--bone-dim);}
+
+.statusrow{display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;min-height:22px;}
+.status{font-size:11px;color:var(--gold);font-family:'Shippori Mincho',serif;letter-spacing:.1em;}
+#quit{background:transparent;border:1px solid #6b5538;color:var(--bone-dim);border-radius:14px;padding:4px 12px;font-size:11px;font-family:inherit;cursor:pointer;}
+
+.grid{display:grid;grid-template-columns:repeat(6,1fr);gap:3px;margin:0 auto 6px;width:min(100%,50dvh);}
+.cell{aspect-ratio:1;border-radius:3px;border:none;position:relative;display:flex;align-items:center;justify-content:center;font-size:20px;cursor:pointer;transition:transform .07s;color:var(--ink);overflow:hidden;}
+.cell:active{transform:scale(.93);}
+.cell.candig{outline:2px solid rgba(240,192,80,.5);outline-offset:-2px;}
+.cell.candig.fnext{outline-color:rgba(240,192,80,1);}
+.cell .ghost{position:relative;z-index:2;}
+.cell .layers{position:absolute;top:2px;left:3px;display:flex;gap:2px;z-index:3;}
+.cell .layers i{width:5px;height:5px;border-radius:50%;background:#1a130d;border:1px solid #00000055;}
+.cell .layers i.left{background:#cdbb96;}
+.cell .dml{position:absolute;right:2px;bottom:1px;font-size:8px;font-family:'Shippori Mincho',serif;color:#f0c050cc;z-index:3;}
+.cell.missed{outline:2px dashed var(--miss);outline-offset:-2px;}
+.cell.tre .ghost{filter:drop-shadow(0 0 3px rgba(240,192,80,.8));}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-3px)}75%{transform:translateX(3px)}}
+.cell.no{animation:shake .18s;}
+@media (prefers-reduced-motion: reduce){.cell.no{animation:none}}
+
+.fly{position:fixed;font-family:'Shippori Mincho',serif;font-weight:800;color:var(--gold);text-shadow:0 2px 6px rgba(0,0,0,.7);pointer-events:none;z-index:60;animation:fly 1s ease-out forwards;}
+@keyframes fly{0%{opacity:0;transform:translateY(6px) scale(.7)}15%{opacity:1;transform:translateY(0) scale(1)}100%{opacity:0;transform:translateY(-44px) scale(1.1)}}
+.flymult{position:fixed;font-family:'Shippori Mincho',serif;font-weight:800;color:#fff;text-shadow:0 0 10px var(--amber),0 2px 8px rgba(0,0,0,.8);pointer-events:none;z-index:70;font-size:34px;animation:flymult 1.2s cubic-bezier(.2,.8,.2,1) forwards;}
+@keyframes flymult{0%{opacity:0;transform:translateY(0) scale(.4)}20%{opacity:1;transform:translateY(-8px) scale(1.25)}70%{opacity:1;transform:translateY(-30px) scale(1)}100%{opacity:0;transform:translateY(-58px) scale(1)}}
+
+.section-t{font-family:'Shippori Mincho',serif;font-size:10px;letter-spacing:.2em;color:var(--ink-dim);margin:6px 0 4px;border-bottom:1px solid #4a3a28;padding-bottom:2px;}
+.pairs{display:grid;grid-template-columns:repeat(3,1fr);gap:5px;}
+.pair{display:flex;align-items:center;justify-content:center;gap:3px;background:var(--rock-panel);border-radius:5px;padding:5px 2px;border:1px solid #4a3a28;}
+.pair.on{border-color:var(--gold);background:#42321a;}
+.pair .pi{font-size:16px;filter:grayscale(.6) brightness(.7);line-height:1;}
+.pair .pi.d{filter:none;}
+.pair .px{font-size:9px;color:var(--ink-dim);}
+.pair .pm{font-family:'Shippori Mincho',serif;font-size:12px;font-weight:800;color:var(--ink-dim);margin-left:3px;}
+.pair.on .pm{color:var(--gold);}
+
+.hint-note{font-size:11px;color:var(--ink-dim);line-height:1.7;margin-top:8px;border-top:1px dashed #4a3a28;padding-top:6px;}
+.hint-note b{color:var(--bone);}
+.hint-note summary{cursor:pointer;font-family:'Shippori Mincho',serif;color:var(--bone-dim);font-size:11px;letter-spacing:.1em;list-style:none;}
+.hint-note summary::-webkit-details-marker{display:none;}
+.hint-note[open] summary{margin-bottom:5px;color:var(--gold);}
+
+#toast{position:fixed;left:50%;top:16%;transform:translateX(-50%);background:var(--bone);color:#332619;padding:9px 16px;border-radius:4px;font-family:'Shippori Mincho',serif;font-weight:800;font-size:15px;border-left:6px solid var(--amber);opacity:0;pointer-events:none;transition:opacity .2s,top .2s;white-space:nowrap;z-index:80;box-shadow:0 6px 20px rgba(0,0,0,.5);}
+#toast.show{opacity:1;top:18%;}
+#toast.tre{border-left-color:var(--scroll);}
+
+.overlay{position:fixed;inset:0;background:rgba(20,14,9,.92);display:none;align-items:center;justify-content:center;z-index:100;padding:18px;}
+.overlay.show{display:flex;}
+.panel{background:var(--bone);color:#332619;border-radius:6px;max-width:350px;width:100%;padding:20px;border-top:8px solid var(--amber);max-height:88vh;overflow:auto;}
+.panel h2{font-family:'Shippori Mincho',serif;font-size:13px;letter-spacing:.3em;color:#7d6a4e;}
+.panel .total{font-family:'Shippori Mincho',serif;font-size:40px;font-weight:800;color:#7a4a12;margin:2px 0 4px;}
+.rrank{display:inline-block;font-family:'Shippori Mincho',serif;font-weight:800;font-size:20px;padding:1px 16px;border-radius:4px;margin-bottom:8px;letter-spacing:.12em;}
+.rrank b{font-size:13px;font-weight:700;margin-right:6px;letter-spacing:.1em;}
+.rrank.S{background:#f0c050;color:#3a2a0e;box-shadow:0 0 14px rgba(240,192,80,.6);}
+.rrank.A{background:#cda86a;color:#3a2a0e;}
+.rrank.B{background:#9a8862;color:#fff;}
+.rrank.C{background:#7d6a4e;color:#fff;}
+.rrank.D{background:#8a6a5a;color:#fff;}
+.rrow{display:flex;justify-content:space-between;font-size:12px;padding:4px 0;border-bottom:1px dashed #c9b894;}
+.rrow .v{font-family:'Shippori Mincho',serif;font-weight:700;}
+.rrow.mult .v{color:#a05c10;}
+.rbtns{display:flex;gap:8px;margin-top:14px;}
+.rbtns button{flex:1;padding:12px 4px;border:none;border-radius:4px;font-size:14px;font-weight:700;cursor:pointer;font-family:inherit;}
+#replay{background:transparent;border:2px solid #332619;color:#332619;}
+#retry{background:#332619;color:var(--bone);}
+.rsub{font-size:11px;color:#7d6a4e;margin:-6px 0 8px;font-family:'Shippori Mincho',serif;}
+.testbtn{width:100%;margin-top:8px;padding:9px 4px;background:transparent;border:1px dashed #a98c5a;color:#7d6a4e;border-radius:4px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;}
+#reopen{position:fixed;right:14px;bottom:14px;z-index:90;display:none;background:var(--amber);color:var(--rock-deep);border:none;border-radius:20px;padding:10px 16px;font-weight:700;font-size:13px;font-family:inherit;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.5);}
+#reopen.show{display:block;}
+</style>
+</head>
+<body>
+<div class="app">
+  <header>
+    <h1>化石層<small>KASEKISOU</small></h1>
+    <span class="proto">試掘版 v7β</span>
+  </header>
+
+  <div class="scorebar">
+    <div>
+      <span class="label">SCORE — 達成した瞬間に確定</span>
+      <span class="formula"><b id="score">0</b></span>
+      <span class="subnote">採掘チップ計 <span id="chips">0</span></span>
+    </div>
+    <div class="picks" id="picksBox">
+      <span class="label">ツルハシ</span>
+      <span class="n" id="picks">30</span>
+    </div>
+  </div>
+
+  <div class="quests" id="quests"></div>
+
+  <div class="statusrow">
+    <span class="status" id="status"></span>
+    <button id="quit">⛏ 切り上げる</button>
+  </div>
+  <div class="grid" id="grid"></div>
+
+  <div class="section-t">食物連鎖ペア（両方復元で 倍率×2）</div>
+  <div class="pairs" id="pairs"></div>
+
+  <details class="hint-note">
+    <summary>ルール / 遊び方 ▾</summary>
+    ルールは3つ——<b>掘った場所の隣しか掘れない</b>・<b>各マスは3層</b>（深い化石は同じマスを掘り続ける）・<b>📜古文書を掘ると依頼か補給</b>。
+    深い化石ほど価値が高く、<b>同種のn個目は価値が倍々</b>。
+    依頼・ペアは<b>達成した瞬間に現在スコアへ反映</b>——<b>倍率（×）は溜めてから達成</b>すると伸びる。掘る順番が勝負だ。
+    古文書への寄り道に何本払うかが今回の賭けだ。
+  </details>
+</div>
+
+<div id="toast"></div>
+<button id="reopen">報告書を見る</button>
+
+<div class="overlay" id="endOverlay">
+  <div class="panel">
+    <h2>発掘調査 報告書</h2>
+    <div class="total" id="rTotal"></div>
+    <div class="rrank" id="rRank"></div>
+    <div class="rsub" id="rSub"></div>
+    <div id="rRows"></div>
+    <div class="rbtns">
+      <button id="replay">⟲ 同じ盤面で再挑戦</button>
+      <button id="retry">次の調査へ</button>
+    </div>
+    <button id="review" class="testbtn">盤面で反省会</button>
+  </div>
+</div>
+
+<script>
+// ==== バランス定数(§5.3 / §13.5)。アプデは原則この数値だけ触る ====
+const CONFIG={
+  gridW:6, gridH:6, maxDepth:3, picks:30,
+  depthMult:[0,1,1.6,2.5],   // §13対策: 深層暴騰の圧縮(旧[0,1,2,4])
+  base:1.7,                  // 同種倍々(旧2.0)
+  pairMult:2,
+  draftSize:3,               // 開始時に提示する依頼の枚数(ここから1枚ドラフト)
+  treasureDraftSize:2,       // 古文書を開いた時に提示する依頼の枚数(ここから1枚)
+  treasureCount:2, treasureQuestRate:0.8, treasureSupplyPicks:3,
+  treasureDepths:[1,2],      // §12.1 深さ3は除外
+  rankCuts:[['S',30000],['A',15000],['B',7000],['C',2500]], // 報告書の評価閾値(下回ればD)。要プレイテスト調整
+};
+function rankOf(sc){for(const[r,th]of CONFIG.rankCuts)if(sc>=th)return r;return 'D';}
+const W=CONFIG.gridW,H=CONFIG.gridH,MAXD=CONFIG.maxDepth;
+
+const SPECIES=[
+ {id:'tri', nm:'三葉虫',        ico:'🪲', size:3, val:10, fd:1, hab:'海', tint:'#5d6b3a'},
+ {id:'amm', nm:'アンモナイト',    ico:'🐚', size:3, val:15, fd:1, hab:'海', tint:'#3a5d6b'},
+ {id:'ano', nm:'アノマロカリス',  ico:'🦐', size:3, val:25, fd:2, hab:'海', tint:'#6b3a4a'},
+ {id:'tor', nm:'トリケラトプス',  ico:'🦏', size:3, val:35, fd:2, hab:'陸', tint:'#6b5a3a'},
+ {id:'ela', nm:'エラスモサウルス', ico:'🦕', size:4, val:45, fd:3, hab:'海', tint:'#3a4a6b'},
+ {id:'tyr', nm:'ティラノサウルス', ico:'🦖', size:4, val:60, fd:3, hab:'陸', tint:'#7a3528'},
+];
+const SP=Object.fromEntries(SPECIES.map(s=>[s.id,s]));
+const PAIRS=[
+ {nm:'カンブリアの海', prey:'tri', pred:'ano'},
+ {nm:'白亜紀の海',     prey:'amm', pred:'ela'},
+ {nm:'白亜紀の陸',     prey:'tor', pred:'tyr'},
+];
+// 依頼: feasible=後出しで足す価値があるか(達成不能/既達成を除外, §12.3)
+// type:'mult'(×v 倍率) / 'add'(+B 加点, 倍率の外で固定加点=低倍率盤面の床)
+const QUESTS=[
+ {id:'qtyr',  nm:'王の発掘',     dd:'ティラノサウルスを復元せよ',        type:'mult', v:3,    req:['tyr'],      ok:s=>s.done.has('tyr'),                        prog:s=>s.fc.tyr+'/4'},
+ {id:'qela',  nm:'海竜調査',     dd:'エラスモサウルスを復元せよ',        type:'mult', v:3,    req:['ela'],      ok:s=>s.done.has('ela'),                        prog:s=>s.fc.ela+'/4'},
+ {id:'qeco',  nm:'生態系の証明', dd:'食物連鎖ペアを2組完成させよ',       type:'mult', v:4,    reqPairs:2,       ok:s=>pairsDone(s)>=2,                          prog:s=>pairsDone(s)+'/2組'},
+ {id:'qodd',  nm:'奇妙な二体',   dd:'アノマロカリスとトリケラトプスを復元', type:'mult', v:3,    req:['ano','tor'],ok:s=>s.done.has('ano')&&s.done.has('tor'),     prog:s=>(s.done.has('ano')?1:0)+(s.done.has('tor')?1:0)+'/2種'},
+ {id:'qsea',  nm:'海洋調査',     dd:'海の生物を3種復元せよ',            type:'add',  B:6500, reqSea:3,         ok:s=>seaDone(s)>=3,                            prog:s=>seaDone(s)+'/3種'},
+ {id:'qmass', nm:'物量作戦',     dd:'化石を累計12片発掘せよ',           type:'add',  B:6000, reqPieces:12,     ok:s=>s.total>=12,                              prog:s=>Math.min(s.total,12)+'/12片'},
+ {id:'qshal', nm:'地表調査',     dd:'三葉虫とアンモナイトを復元せよ',     type:'add',  B:3000, req:['tri','amm'],ok:s=>s.done.has('tri')&&s.done.has('amm'),     prog:s=>(s.done.has('tri')?1:0)+(s.done.has('amm')?1:0)+'/2種'},
+ {id:'qsave', nm:'省資源発掘',   dd:'ツルハシを5本以上残して切り上げろ',  type:'add',  B:2200, save:true,        ok:s=>s.over&&s.picks>=5,                       prog:s=>'残'+s.picks+'本'},
+];
+// 依頼バッジ: 倍率は ×N、加点は ＋B,BBB
+function questBadge(q){return q.type==='add'?('＋'+q.B.toLocaleString()):('×'+q.v);}
+// 取得済み依頼カード。applied(確定)はロック表示。
+function activeCardHtml(q,s,fresh){
+  const lock=applied&&applied.has(q.id);
+  const cls=lock?' locked':(q.ok(s)?' on':'');
+  const right=lock?'確定':(q.ok(s)?'達成':q.prog(s));
+  return '<div class="quest'+cls+(fresh||'')+'">'
+    +'<span><span class="qn">依頼：'+q.nm+'</span><br><span class="qd">'+q.dd+'</span></span>'
+    +'<span style="text-align:right"><span class="qv">'+questBadge(q)+'</span><br><span class="qp">'+right+'</span></span>'
+    +'</div>';
+}
+const ZONES=[
+ {r:[0,2],c:[0,1]},{r:[0,2],c:[2,3]},{r:[0,2],c:[4,5]},
+ {r:[3,5],c:[0,1]},{r:[3,5],c:[2,3]},{r:[3,5],c:[4,5]},
+];
+const depthVal=d=>CONFIG.depthMult[d];
+function seaDone(s){return SPECIES.filter(x=>x.hab==='海'&&s.done.has(x.id)).length;}
+function pairsDone(s){return PAIRS.filter(p=>s.done.has(p.prey)&&s.done.has(p.pred)).length;}
+
+let fossil,depth,treasure,picks,chips,foundCount,doneSet,totalPieces,over,started,quests;
+let drafting,draftOptions,draftMode;
+let score,applied;       // score:達成タイミングで確定する現在スコア / applied:適用済み効果のキー集合
+let retryCount=0;        // 同じ盤面の再挑戦回数(本番仕様, 報告書に表示)
+function state(){return{done:doneSet,fc:foundCount,total:totalPieces,picks:picks,over:over};}
+
+// ---- 配置 ----
+function placeAll(){
+  for(let a=0;a<800;a++){
+    const b=Array.from({length:H},()=>Array(W).fill(null));
+    const zo=[...ZONES].sort(()=>Math.random()-.5);
+    let ok=true;
+    SPECIES.forEach((sp,i)=>{if(ok&&!placeOne(b,sp,zo[i]))ok=false;});
+    if(ok)return b;
+  }
+  const b=Array.from({length:H},()=>Array(W).fill(null));
+  SPECIES.forEach(sp=>placeOne(b,sp,{r:[0,H-1],c:[0,W-1]}));
+  return b;
+}
+function placeOne(b,sp,zone){
+  for(let t=0;t<300;t++){
+    const sr=zone.r[0]+Math.floor(Math.random()*(zone.r[1]-zone.r[0]+1));
+    const sc=zone.c[0]+Math.floor(Math.random()*(zone.c[1]-zone.c[0]+1));
+    if(b[sr][sc])continue;
+    const cells=[[sr,sc]];
+    while(cells.length<sp.size){
+      const opts=[];
+      for(const[r,c]of cells)for(const[dr,dc]of[[1,0],[-1,0],[0,1],[0,-1]]){
+        const nr=r+dr,nc=c+dc;
+        if(nr<zone.r[0]||nr>zone.r[1]||nc<zone.c[0]||nc>zone.c[1])continue;
+        if(b[nr][nc])continue;
+        if(cells.some(x=>x[0]===nr&&x[1]===nc))continue;
+        opts.push([nr,nc]);
+      }
+      if(!opts.length)break;
+      cells.push(opts[Math.floor(Math.random()*opts.length)]);
+    }
+    if(cells.length===sp.size){
+      for(const[r,c]of cells)b[r][c]={id:sp.id,taken:false};
+      return true;
+    }
+  }
+  return false;
+}
+// お宝(古文書)を化石の無い空きマスに配置
+function placeTreasure(){
+  const empty=[];
+  for(let r=0;r<H;r++)for(let c=0;c<W;c++)if(!fossil[r][c])empty.push([r,c]);
+  empty.sort(()=>Math.random()-.5);
+  const out=[];
+  for(const[r,c]of empty){
+    if(out.length>=CONFIG.treasureCount)break;
+    // お宝同士は隣接させない(賭け判断を分散)
+    if(out.some(t=>Math.abs(t.r-r)+Math.abs(t.c-c)<=1))continue;
+    const dep=CONFIG.treasureDepths[Math.floor(Math.random()*CONFIG.treasureDepths.length)];
+    const effect=Math.random()<CONFIG.treasureQuestRate?'quest':'supply';
+    out.push({r,c,depth:dep,effect,opened:false});
+  }
+  return out;
+}
+function treasureAt(r,c){return treasure.find(t=>t.r===r&&t.c===c);}
+
+let snap=null; // 同じ盤面でやり直す用のスナップショット(配置・お宝・初期依頼)
+function init(){
+  fossil=placeAll();
+  treasure=placeTreasure();
+  snap={
+    fossil:fossil.map(row=>row.map(cell=>cell?{id:cell.id}:null)),
+    treasure:treasure.map(t=>({r:t.r,c:t.c,depth:t.depth,effect:t.effect})),
+    draft:[...QUESTS].sort(()=>Math.random()-.5).slice(0,CONFIG.draftSize).map(q=>q.id),
+  };
+  retryCount=0;            // 新しい盤面 → 再挑戦カウントをリセット
+  startRun();
+}
+function replay(){
+  if(!snap){init();return;}
+  fossil=snap.fossil.map(row=>row.map(cell=>cell?{id:cell.id,taken:false}:null));
+  treasure=snap.treasure.map(t=>({r:t.r,c:t.c,depth:t.depth,effect:t.effect,opened:false}));
+  retryCount++;            // 同じ盤面の再挑戦 → カウント
+  startRun();
+}
+function startRun(){
+  depth=Array.from({length:H},()=>Array(W).fill(0));
+  picks=CONFIG.picks;chips=0;score=0;applied=new Set();totalPieces=0;doneSet=new Set();over=false;started=false;
+  foundCount={};SPECIES.forEach(s=>foundCount[s.id]=0);
+  drafting=true;draftMode='start';
+  draftOptions=snap.draft.map(id=>QUESTS.find(q=>q.id===id));
+  quests=[];
+  prevQuestCount=0;
+  const g=document.getElementById('grid');
+  g.innerHTML='';
+  for(let r=0;r<H;r++)for(let c=0;c<W;c++){
+    const btn=document.createElement('button');
+    btn.className='cell';btn.id='c'+r+'_'+c;
+    btn.addEventListener('click',function(){dig(r,c,btn);});
+    g.appendChild(btn);
+  }
+  document.getElementById('endOverlay').classList.remove('show');
+  document.getElementById('reopen').classList.remove('show');
+  document.getElementById('status').textContent='今回の依頼を選べ — 盤面を見て決めろ';
+  paint();render();
+}
+function chooseQuest(id){
+  if(!drafting)return;
+  const q=draftOptions.find(x=>x.id===id);
+  if(!q)return;
+  if(draftMode==='treasure'){
+    quests.push(q);
+    drafting=false;draftOptions=[];draftMode=null;
+    toast('📜 依頼書「'+q.nm+'」'+questBadge(q),true);
+    document.getElementById('status').textContent='';
+    paint();render();
+    return;
+  }
+  quests=[q];drafting=false;draftOptions=[];draftMode=null;
+  prevQuestCount=1;
+  document.getElementById('status').textContent='最初の発掘地点を選べ';
+  paint();render();
+}
+
+function hasAdjDug(r,c){
+  const dirs=[[1,0],[-1,0],[0,1],[0,-1]];
+  for(let i=0;i<dirs.length;i++){
+    const nr=r+dirs[i][0],nc=c+dirs[i][1];
+    if(nr>=0&&nr<H&&nc>=0&&nc<W&&depth[nr][nc]>0)return true;
+  }
+  return false;
+}
+function canDig(r,c){
+  if(drafting||over||picks<=0)return false;
+  if(depth[r][c]>=MAXD)return false;
+  if(!started)return true;
+  return depth[r][c]>0||hasAdjDug(r,c);
+}
+
+function paint(){
+  for(let r=0;r<H;r++)for(let c=0;c<W;c++){
+    const btn=document.getElementById('c'+r+'_'+c);
+    if(!btn)continue;
+    const d=depth[r][c];
+    const f=fossil[r][c];
+    const tr=treasureAt(r,c);
+    const sp=f?SP[f.id]:null;
+    const diggable=canDig(r,c);
+    btn.classList.toggle('candig',diggable);
+    btn.classList.remove('fnext','missed','tre');
+    const base=[104,78,54];
+    const k=1-0.26*d;
+    btn.style.background='rgb('+base.map(v=>Math.round(v*k)).join(',')+')';
+    btn.style.boxShadow=d>0?('inset 0 '+(2+d*2)+'px '+(3+d*3)+'px rgba(0,0,0,.5)'):'inset 0 -3px 0 rgba(0,0,0,.25)';
+    let html='<span class="layers">'+'<i class="left"></i>'.repeat(d)+'<i></i>'.repeat(MAXD-d)+'</span>';
+    if(sp&&!f.taken){
+      const remain=sp.fd-d;
+      const op=over?1:(remain<=1?1:(remain===2?.5:.28));
+      html+='<span class="ghost" style="opacity:'+op+'">'+sp.ico+'</span>';
+      html+='<span class="dml">▾'+remain+'</span>';
+      if(!over&&diggable&&remain===1)btn.classList.add('fnext');
+      if(over)btn.classList.add('missed');
+      btn.style.background='linear-gradient(rgba(0,0,0,'+(.1+d*.18)+'),rgba(0,0,0,'+(.1+d*.18)+')), '+sp.tint;
+    }else if(sp&&f.taken){
+      html+='<span class="ghost" style="opacity:.3">'+sp.ico+'</span>';
+    }else if(tr&&!tr.opened){
+      const remain=tr.depth-d;
+      const op=over?1:(remain<=1?1:.5);
+      html+='<span class="ghost" style="opacity:'+op+'">📜</span>';
+      html+='<span class="dml">▾'+remain+'</span>';
+      btn.classList.add('tre');
+      if(!over&&diggable&&remain===1)btn.classList.add('fnext');
+      btn.style.background='linear-gradient(rgba(0,0,0,'+(.05+d*.18)+'),rgba(0,0,0,'+(.05+d*.18)+')), #5a4a2e';
+    }else if(tr&&tr.opened){
+      html+='<span class="ghost" style="opacity:.3">📜</span>';
+    }
+    btn.innerHTML=html;
+  }
+}
+
+function dig(r,c,btn){
+  if(over)return;
+  if(drafting){
+    btn.classList.add('no');setTimeout(function(){btn.classList.remove('no');},200);
+    toast('先に今回の依頼を選べ');
+    return;
+  }
+  if(!canDig(r,c)){
+    btn.classList.add('no');setTimeout(function(){btn.classList.remove('no');},200);
+    if(depth[r][c]<MAXD)toast('掘った場所の隣しか掘れない');
+    return;
+  }
+  if(!started){started=true;document.getElementById('status').textContent='';}
+  picks--;
+  depth[r][c]++;
+  const f=fossil[r][c];
+  if(f&&!f.taken){
+    const sp=SP[f.id];
+    if(depth[r][c]>=sp.fd){
+      f.taken=true;
+      foundCount[f.id]++;totalPieces++;
+      const gain=Math.round(sp.val*Math.pow(CONFIG.base,foundCount[f.id]-1)*depthVal(sp.fd));
+      chips+=gain;score+=gain;          // 達成タイミング計算: チップは即スコアに加算
+      fly(btn,'+'+gain.toLocaleString());
+      if(foundCount[f.id]===sp.size){
+        doneSet.add(f.id);
+        toast(sp.ico+' '+sp.nm+' 復元！');
+      }
+    }
+  }
+  const tr=treasureAt(r,c);
+  if(tr&&!tr.opened&&depth[r][c]>=tr.depth){
+    openTreasure(tr);
+  }
+  applyCompletions(btn);                // この一掘りで達成した依頼/ペアを現在スコアへ反映
+  paint();render();
+  if(picks<=0)endRun();
+}
+
+// 達成タイミング計算の中核: まだ適用していない達成効果を「今の」scoreへ反映する。
+// 乗算(ペア→倍率依頼)を先に、加算(加点依頼)を後に適用する。
+function applyCompletions(btn){
+  const s=state();let fired=false;
+  for(let i=0;i<PAIRS.length;i++){
+    const p=PAIRS[i],key='pair'+i;
+    if(!applied.has(key)&&doneSet.has(p.prey)&&doneSet.has(p.pred)){
+      applied.add(key);score*=CONFIG.pairMult;fired=true;
+      flyMult(btn,'×'+CONFIG.pairMult);toast('⛓ '+p.nm+' 完成 ×'+CONFIG.pairMult);
+    }
+  }
+  for(let i=0;i<quests.length;i++){
+    const q=quests[i];
+    if(q.type==='add'||applied.has(q.id)||!q.ok(s))continue;
+    applied.add(q.id);score*=q.v;fired=true;
+    flyMult(btn,'×'+q.v);toast('◆ '+q.nm+' 達成 ×'+q.v);
+  }
+  for(let i=0;i<quests.length;i++){
+    const q=quests[i];
+    if(q.type!=='add'||applied.has(q.id)||!q.ok(s))continue;
+    applied.add(q.id);score+=q.B;fired=true;
+    flyMult(btn,'＋'+q.B.toLocaleString());toast('◆ '+q.nm+' 達成 ＋'+q.B.toLocaleString());
+  }
+  if(fired)pulseScore();
+}
+// スコアが化けた瞬間、スコア表示を弾ませる(達成の手応え)
+function pulseScore(){
+  const b=document.getElementById('score');
+  b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop');
+}
+
+// ---- お宝発動 ----
+function speciesCompletable(id){
+  // まだ全採取できる見込みがあるか(残り掘り回数<=picks の粗い判定)
+  if(doneSet.has(id))return true;
+  const sp=SP[id];
+  if(foundCount[id]>=sp.size)return true;
+  let need=0;
+  for(let r=0;r<H;r++)for(let c=0;c<W;c++){
+    const f=fossil[r][c];
+    if(f&&f.id===id&&!f.taken)need+=Math.max(0,sp.fd-depth[r][c]);
+  }
+  return need<=picks;
+}
+function questFeasible(q){
+  const s=state();
+  if(q.ok(s))return false;                 // 既達成は足さない
+  if(q.req)return q.req.every(speciesCompletable);
+  if(q.reqSea!==undefined){
+    const can=SPECIES.filter(x=>x.hab==='海'&&speciesCompletable(x.id)).length;
+    return can>=q.reqSea;
+  }
+  if(q.reqPieces!==undefined)return true;   // 累計片は残掘りで概ね達成可
+  if(q.reqPairs!==undefined){
+    const can=PAIRS.filter(p=>speciesCompletable(p.prey)&&speciesCompletable(p.pred)).length;
+    return can>=q.reqPairs;
+  }
+  if(q.save)return true;
+  return true;
+}
+function startTreasureDraft(){
+  const pool=QUESTS.filter(q=>!quests.some(x=>x.id===q.id)&&questFeasible(q));
+  if(!pool.length){ // 達成可能な依頼が無い→補給に振替(§19)
+    picks+=CONFIG.treasureSupplyPicks;
+    toast('📜 達成可能な依頼なし → 補給 ＋'+CONFIG.treasureSupplyPicks,true);
+    bumpPicks();
+    return;
+  }
+  if(pool.length===1){ // 選択肢が1枚しかなければ即追加
+    quests.push(pool[0]);
+    toast('📜 依頼書「'+pool[0].nm+'」'+questBadge(pool[0]),true);
+    return;
+  }
+  // 2枚提示して1枚選ばせる(その間は掘削ロック)
+  drafting=true;draftMode='treasure';
+  draftOptions=pool.sort(()=>Math.random()-.5).slice(0,CONFIG.treasureDraftSize);
+  document.getElementById('status').textContent='📜 古文書発見 — 依頼を1つ選べ';
+}
+function openTreasure(tr){
+  tr.opened=true;
+  if(tr.effect==='supply'){
+    picks+=CONFIG.treasureSupplyPicks;
+    toast('📜 古文書：補給 ＋'+CONFIG.treasureSupplyPicks,true);
+    bumpPicks();
+  }else{
+    startTreasureDraft();
+  }
+}
+function bumpPicks(){
+  const n=document.getElementById('picks');
+  n.classList.remove('bump');void n.offsetWidth;n.classList.add('bump');
+}
+
+let prevQuestCount=0;
+function render(){
+  document.getElementById('chips').textContent=chips.toLocaleString();
+  document.getElementById('score').textContent=score.toLocaleString();
+  document.getElementById('picks').textContent=picks;
+  document.getElementById('picksBox').classList.toggle('low',picks<=6);
+
+  const s=state();
+  const qEl=document.getElementById('quests');
+  if(drafting){
+    // お宝ドラフト中も、既に持っている依頼は隠さず上に残す(本番仕様)
+    let html=draftMode==='treasure'?quests.map(function(q,i){return activeCardHtml(q,s,'');}).join(''):'';
+    const hdr=draftMode==='treasure'?'▼ 古文書発見 — 追加する依頼を選べ':'▼ 今回の依頼を選べ（盤面を見て決める）';
+    html+='<div class="drafthdr">'+hdr+'</div>'
+      +draftOptions.map(function(q){
+        return '<div class="quest draftable" data-qid="'+q.id+'">'
+          +'<span><span class="qn">依頼：'+q.nm+'</span><br><span class="qd">'+q.dd+'</span></span>'
+          +'<span style="text-align:right"><span class="qv">'+questBadge(q)+'</span><br><span class="qp">選ぶ ▶</span></span>'
+          +'</div>';
+      }).join('');
+    qEl.innerHTML=html;
+  }else{
+    const grown=quests.length>prevQuestCount;
+    qEl.innerHTML=quests.map(function(q,i){
+      const fresh=grown&&i===quests.length-1?' fresh':'';
+      return activeCardHtml(q,s,fresh);
+    }).join('');
+    prevQuestCount=quests.length;
+  }
+
+  document.getElementById('pairs').innerHTML=PAIRS.map(function(p){
+    const a=SP[p.prey],b=SP[p.pred];
+    const ad=doneSet.has(p.prey),bd=doneSet.has(p.pred);
+    const on=ad&&bd;
+    return '<div class="pair '+(on?'on':'')+'" title="'+p.nm+'">'
+      +'<span class="pi'+(ad?' d':'')+'">'+a.ico+'</span>'
+      +'<span class="px">＋</span>'
+      +'<span class="pi'+(bd?' d':'')+'">'+b.ico+'</span>'
+      +'<span class="pm">×2</span></div>';
+  }).join('');
+}
+
+function fly(el,txt){
+  const r=el.getBoundingClientRect();
+  const sp=document.createElement('span');
+  sp.className='fly';sp.textContent=txt;
+  sp.style.left=(r.left+r.width/2-20)+'px';
+  sp.style.top=(r.top-4)+'px';
+  sp.style.fontSize=(16+Math.min(txt.length,8))+'px';
+  document.body.appendChild(sp);
+  setTimeout(function(){sp.remove();},1000);
+}
+// 達成効果(×N / ＋B)の大きめ演出。掘ったマスが無い場合(endRun等)は画面中央上に出す。
+function flyMult(el,txt){
+  const sp=document.createElement('span');
+  sp.className='flymult';sp.textContent=txt;
+  if(el){const r=el.getBoundingClientRect();sp.style.left=(r.left+r.width/2-24)+'px';sp.style.top=(r.top-10)+'px';}
+  else{sp.style.left='calc(50% - 24px)';sp.style.top='30%';}
+  document.body.appendChild(sp);
+  setTimeout(function(){sp.remove();},1200);
+}
+
+let toastTimer=null;
+function toast(m,treasureTone){
+  const t=document.getElementById('toast');
+  t.textContent=m;t.classList.add('show');
+  t.classList.toggle('tre',!!treasureTone);
+  if(toastTimer)clearTimeout(toastTimer);
+  toastTimer=setTimeout(function(){t.classList.remove('show');},1500);
+}
+
+function endRun(){
+  over=true;
+  applyCompletions(null);   // 終了時に達成する効果(qsave等)を現在スコアへ反映
+  paint();render();
+  document.getElementById('status').textContent='発掘終了——赤枠は掘り逃した化石';
+  document.getElementById('rTotal').textContent=score.toLocaleString();
+  const rk=rankOf(score),rkEl=document.getElementById('rRank');
+  rkEl.className='rrank '+rk;
+  rkEl.innerHTML='<b>評価</b>'+rk;
+  document.getElementById('rSub').textContent=
+    (retryCount>0?('同じ盤面 '+(retryCount+1)+'回目の挑戦　/　'):'')+'採掘チップ計 '+chips.toLocaleString();
+  // 報告書は「発掘できた化石だけ」を表示
+  const rows=[];
+  SPECIES.forEach(function(sp){
+    const fc=foundCount[sp.id];
+    if(fc<=0)return;
+    const done=doneSet.has(sp.id);
+    rows.push('<div class="rrow"><span>'+sp.ico+' '+sp.nm+(done?' 復元':'')
+      +'</span><span class="v">'+(done?'○':fc+'/'+sp.size+'片')+'</span></div>');
+  });
+  if(!rows.length)rows.push('<div class="rrow"><span>発掘できた化石なし</span><span class="v">—</span></div>');
+  document.getElementById('rRows').innerHTML=rows.join('');
+  setTimeout(function(){document.getElementById('endOverlay').classList.add('show');},700);
+}
+
+document.getElementById('quit').addEventListener('click',function(){
+  if(!over&&started)endRun();
+});
+document.getElementById('retry').addEventListener('click',init);
+document.getElementById('replay').addEventListener('click',replay);
+document.getElementById('quests').addEventListener('click',function(e){
+  const card=e.target.closest('.draftable');
+  if(card)chooseQuest(card.getAttribute('data-qid'));
+});
+document.getElementById('review').addEventListener('click',function(){
+  document.getElementById('endOverlay').classList.remove('show');
+  document.getElementById('reopen').classList.add('show');
+});
+document.getElementById('reopen').addEventListener('click',function(){
+  document.getElementById('endOverlay').classList.add('show');
+  document.getElementById('reopen').classList.remove('show');
+});
+init();
+</script>
+</body>
+</html>
